@@ -103,7 +103,7 @@ scripts/           collect, summarize, newsletter, deploy
 ## Tests and known gaps
 
 - `npx playwright test` runs the 11 browser tests in `e2e/` at desktop and phone size. Three of them need a specific article (`hn_47301085`) in the database. The cache-header test needs a production build (`npm run build && npm start`).
-- `scripts/__tests__/` holds 52 more test cases written for Vitest, but Vitest is not listed in `package.json`. Some of them call Reddit directly.
+- `npm test` runs the Vitest cases in `scripts/__tests__/`. Some of them call Reddit directly, so two of them fail when Reddit refuses the request.
 - The English RSS feed has English titles, but its summaries are still in Korean.
 - `scripts/pipeline.ts` calls a file that no longer exists. Use the commands above.
 - The `REDDIT_*` entries in `.env.example` are unused; Reddit is read through its public RSS and JSON pages.

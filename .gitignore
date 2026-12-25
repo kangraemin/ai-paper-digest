@@ -61,3 +61,6 @@ next-env.d.ts
 .open-next/
 .wrangler/
 .dev.vars
+
+# GA 스냅샷(로컬 전용)
+analytics/snapshots/

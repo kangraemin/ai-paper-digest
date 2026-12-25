@@ -103,7 +103,7 @@ scripts/           수집, 요약, 뉴스레터, 배포
 ## 테스트와 알려진 한계
 
 - `npx playwright test`로 `e2e/`의 브라우저 테스트 11개를 데스크톱과 휴대폰 크기로 돌려요. 그중 3개는 DB에 특정 글(`hn_47301085`)이 있어야 해요. 캐시 헤더 테스트는 운영 빌드(`npm run build && npm start`)에서 돌려야 해요.
-- `scripts/__tests__/`에 Vitest용 테스트가 52개 더 있지만 `package.json`에 Vitest가 빠져 있어요. 일부는 Reddit에 직접 접속해요.
+- `npm test`는 `scripts/__tests__/`의 Vitest 테스트를 돌려요. 일부는 Reddit에 직접 접속해서, Reddit이 요청을 막으면 2개가 실패해요.
 - 영어 RSS는 제목만 영어이고 요약은 아직 한국어예요.
 - `scripts/pipeline.ts`는 없어진 파일을 불러요. 위의 명령을 쓰세요.
 - `.env.example`의 `REDDIT_*` 값은 쓰이지 않아요. Reddit은 공개 RSS와 JSON 페이지로 읽어요.
