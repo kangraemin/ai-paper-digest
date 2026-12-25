@@ -1,8 +1,17 @@
 name: Daily Paper Collection
+# 평소에는 scripts/daily-local.sh가 수집·요약을 끝낸 뒤 이 워크플로를 불러 배포와 뉴스레터만 맡긴다.
+# ANTHROPIC_API_KEY secret이 살아 있으면 use_api로 여기서 수집·요약까지 할 수 있다.
 on:
-  schedule:
-    - cron: '0 22 * * *'
   workflow_dispatch:
+    inputs:
+      use_api:
+        description: API 키로 수집·요약까지 한다
+        type: boolean
+        default: false
+      newsletter:
+        description: 뉴스레터를 보낸다
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,6 +30,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   collect:
+    if: inputs.use_api
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -52,11 +62,14 @@ jobs:
 
   redeploy:
     needs: summarize
+    # 수집·요약을 건너뛴 날에도 배포한다
+    if: ${{ !cancelled() && (!inputs.use_api || needs.summarize.result == 'success') }}
     uses: ./.github/workflows/redeploy.yml
     secrets: inherit
 
   newsletter:
     needs: redeploy
+    if: ${{ !cancelled() && inputs.newsletter && needs.redeploy.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

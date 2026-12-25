@@ -2,13 +2,15 @@ import { db } from '../src/lib/db';
 import { papers } from '../src/lib/db/schema';
 import { summarizePaper } from '../src/lib/claude/client';
 import { toPaperRow } from '../src/lib/claude/prompts-v2';
-import { and, eq, isNull, notInArray } from 'drizzle-orm';
+import { collectedRecently } from '../src/lib/recent';
+import { and, desc, eq, isNull, notInArray } from 'drizzle-orm';
 
 // 논문(arXiv·HF·S2) 요약. HN·Reddit은 digest-community.ts가 맡는다.
 async function main() {
   const unsummarized = await db.select()
     .from(papers)
-    .where(and(isNull(papers.summarizedAt), notInArray(papers.source, ['hacker_news', 'reddit'])))
+    .where(and(isNull(papers.summarizedAt), notInArray(papers.source, ['hacker_news', 'reddit']), collectedRecently()))
+    .orderBy(desc(papers.collectedAt))
     .limit(2);
 
   console.log(`📝 ${unsummarized.length} papers to summarize`);

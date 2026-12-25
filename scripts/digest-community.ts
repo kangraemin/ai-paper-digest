@@ -1,17 +1,19 @@
 import { db } from '../src/lib/db';
 import { papers } from '../src/lib/db/schema';
-import { eq, inArray, isNull, and } from 'drizzle-orm';
+import { desc, eq, inArray, isNull, and } from 'drizzle-orm';
 import { fetchContent } from '../src/lib/content-fetcher';
 import { fetchHNComments } from '../src/lib/hacker-news/client';
 import { fetchRedditComments } from '../src/lib/reddit/client';
 import { COMMUNITY_PROMPT_V2, toPaperRow } from '../src/lib/claude/prompts-v2';
 import { summarizeV2 } from '../src/lib/claude/client';
+import { collectedRecently } from '../src/lib/recent';
 
 export async function digestCommunity(): Promise<number> {
   console.log('📰 Digesting community content...');
 
   const items = await db.select().from(papers)
-    .where(and(inArray(papers.source, ['hacker_news', 'reddit']), isNull(papers.summarizedAt)))
+    .where(and(inArray(papers.source, ['hacker_news', 'reddit']), isNull(papers.summarizedAt), collectedRecently()))
+    .orderBy(desc(papers.collectedAt))
     .limit(10);
 
   console.log(`Found ${items.length} undigested community items`);

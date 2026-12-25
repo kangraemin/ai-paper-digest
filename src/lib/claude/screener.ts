@@ -103,12 +103,37 @@ const SCREEN_SCHEMA = {
   additionalProperties: false,
 };
 
+function templateFor(source: 'paper' | 'hn' | 'reddit') {
+  return source === 'reddit' ? REDDIT_SCREEN_PROMPT : source === 'hn' ? HN_SCREEN_PROMPT : PAPER_SCREEN_PROMPT;
+}
+
+const GROUP_SIZE = 20;
+const GROUP_SCHEMA = {
+  type: 'object',
+  properties: { results: { type: 'array', items: {
+    type: 'object',
+    properties: { n: { type: 'integer' }, ...SCREEN_SCHEMA.properties },
+    required: ['n', ...SCREEN_SCHEMA.required],
+    additionalProperties: false,
+  } } },
+  required: ['results'],
+  additionalProperties: false,
+};
+
+// claude -p는 하루 호출 수가 정해져 있어 한 편씩 묻지 못한다 → 20편씩 묶어 묻는다. 답이 빠진 글은 결과에서 뺀다.
+async function screenGroup(group: { id: string; title: string; abstract: string }[], source: 'paper' | 'hn' | 'reddit') {
+  const rules = templateFor(source).split('\nTitle: {title}')[0];
+  const items = group.map((p, i) => `<item n="${i + 1}">\nTitle: ${p.title}\nContent: ${p.abstract.slice(0, 2000)}\n</item>`).join('\n');
+  const text = await runClaude(
+    `${rules}\n\nJudge each of the ${group.length} items below on its own. Return one result per item, with its n.${source === 'paper' ? '' : ' REJECT items whose content has no substantive information.'}\n\n${items}`,
+    { model: 'haiku', timeout: 300_000, effort: 'low', schema: GROUP_SCHEMA },
+  );
+  const { results } = JSON.parse(text) as { results: { n: number; pass: boolean; score: number; reason: string }[] };
+  return results.filter(r => group[r.n - 1]).map(r => ({ id: group[r.n - 1].id, pass: r.pass, score: r.score, reason: r.reason }));
+}
+
 export async function screenPaper(title: string, abstract: string, source: 'paper' | 'hn' | 'reddit' = 'paper'): Promise<{ pass: boolean; score: number; reason: string }> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return { pass: true, score: 5, reason: 'Screening skipped - no API key (manual review required)' };
-  }
-  const template = source === 'reddit' ? REDDIT_SCREEN_PROMPT : source === 'hn' ? HN_SCREEN_PROMPT : PAPER_SCREEN_PROMPT;
-  const prompt = template.replace('{title}', title).replace('{abstract}', abstract);
+  const prompt = templateFor(source).replace('{title}', title).replace('{abstract}', abstract);
   // 구조화 출력이라 파싱 실패가 없다. 실패(오류)는 던져서 screenBatch가 결과에서 빼게 한다(0점 탈락과 구분).
   const text = await runClaude(prompt, { model: 'haiku', timeout: 60000, effort: 'low', schema: SCREEN_SCHEMA });
   const r = JSON.parse(text);
@@ -121,6 +146,18 @@ export async function screenBatch(
   source: 'paper' | 'hn' | 'reddit' = 'paper'
 ): Promise<Map<string, { pass: boolean; score: number; reason: string }>> {
   const results = new Map<string, { pass: boolean; score: number; reason: string }>();
+  if (!process.env.ANTHROPIC_API_KEY) {
+    for (let i = 0; i < papers.length; i += GROUP_SIZE) {
+      try {
+        for (const { id, ...r } of await screenGroup(papers.slice(i, i + GROUP_SIZE), source)) results.set(id, r);
+      } catch (e) {
+        console.error('  [screening] 실패:', (e as Error).message);
+        process.exitCode = 1; // 한도에 걸려 아무것도 못 고른 날을 성공으로 끝내지 않는다
+      }
+      console.log(`  스크리닝 ${Math.min(i + GROUP_SIZE, papers.length)}/${papers.length}`);
+    }
+    return results;
+  }
   for (let i = 0; i < papers.length; i += concurrency) {
     const batch = papers.slice(i, i + concurrency);
     const settled = await Promise.allSettled(

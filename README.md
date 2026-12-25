@@ -8,7 +8,7 @@
 
 <sub>Screenshot from March 2026; the header and topic filters have changed since.</sub>
 
-> **Status (25 Dec 2026):** the site and its archive are online, but the newest summary is from 23 Nov 2026. The daily job has failed every day since 24 Nov, almost always at the summarizing step, and the latest log shows the Claude API rejecting the configured key.
+> **Status (25 Dec 2026):** running again. No summaries were written from 24 Nov to 24 Dec because the Claude API key had stopped working; those days were not filled in. Reddit is currently refusing the collector, so new community posts come from Hacker News only.
 
 ## What you get
 
@@ -40,7 +40,7 @@ flowchart LR
   DB --> K["Slack, one item at a time"]
 ```
 
-[`collect.yml`](.github/workflows/collect.yml) is scheduled for 22:00 UTC (07:00 KST) and runs collect → summarize → redeploy → newsletter. GitHub often starts it some hours late. Papers are skipped on UTC weekends, when arXiv announces nothing new.
+[`daily-local.sh`](scripts/daily-local.sh) runs every day at 07:00 KST on the maintainer's Mac. It collects and summarizes, then starts [`collect.yml`](.github/workflows/collect.yml) on GitHub to redeploy and send the newsletter. The Mac is there because summaries run on a Claude Code subscription (`claude -p`), capped at 30 calls a day. Only items collected in the last 3 days are summarized. Papers are skipped on UTC weekends, when arXiv announces nothing new.
 
 ## Worth a look in the code
 
@@ -56,7 +56,7 @@ flowchart LR
 
 ## Run locally
 
-You need Node.js 20+, a [Turso](https://turso.tech) database, and an Anthropic API key for collecting and summarizing.
+You need Node.js 20+, a [Turso](https://turso.tech) database, and either an Anthropic API key or a logged-in [Claude Code](https://code.claude.com/docs) for collecting and summarizing.
 
 ```bash
 git clone https://github.com/kangraemin/ai-paper-digest.git
@@ -80,7 +80,7 @@ npx tsx scripts/summarize.ts            # summarize papers
 | Variable | Needed for |
 |---|---|
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | everything |
-| `ANTHROPIC_API_KEY` | screening and summaries |
+| `ANTHROPIC_API_KEY` | screening and summaries; leave it empty to use `claude -p` |
 | `SITE_URL`, `NEXT_PUBLIC_SITE_URL` | links in messages and pages |
 | `RESEND_API_KEY` | newsletter |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET`, `NEXT_PUBLIC_SLACK_CLIENT_ID` | "Add to Slack" |

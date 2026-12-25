@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-const MODEL_MAP: Record<string, string> = {
+export const MODEL_MAP: Record<string, string> = {
   sonnet: 'claude-sonnet-5-5',
   haiku: 'claude-haiku-5-5',
 };
@@ -12,9 +12,8 @@ export interface SDKOptions {
   schema?: object; // 주면 구조화 출력(json_schema)으로 받는다
 }
 
-const client = new Anthropic({ maxRetries: 4 });
-
 export async function callAnthropicSDK(prompt: string, options: SDKOptions): Promise<string> {
+  const client = new Anthropic({ maxRetries: 4 });
   const message = await client.messages.create({
     model: MODEL_MAP[options.model] ?? options.model,
     max_tokens: options.maxTokens ?? 8192,

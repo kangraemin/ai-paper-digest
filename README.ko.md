@@ -8,7 +8,7 @@
 
 <sub>2026년 3월 화면이에요. 상단 메뉴와 주제 필터는 그 뒤로 바뀌었어요.</sub>
 
-> **현재 상태 (2026-12-25):** 사이트와 지난 글은 볼 수 있지만, 가장 최근 요약은 2026년 11월 23일 글이에요. 11월 24일부터 매일 작업이 실패하고 있고, 거의 모두 요약 단계에서 멈췄어요. 최근 로그를 보면 설정된 Claude API 키가 거부되고 있어요.
+> **현재 상태 (2026-12-25):** 다시 매일 돌아요. Claude API 키가 막혀서 11월 24일부터 12월 24일까지는 요약이 없고, 그 기간은 채우지 않았어요. 지금은 Reddit이 수집을 막고 있어서 새 커뮤니티 글은 Hacker News에서만 와요.
 
 ## 무엇을 볼 수 있나요
 
@@ -40,7 +40,7 @@ flowchart LR
   DB --> K["Slack, 한 번에 한 개"]
 ```
 
-[`collect.yml`](.github/workflows/collect.yml)이 매일 07:00(한국 시간)에 예약돼 있고 수집 → 요약 → 재배포 → 뉴스레터 순서로 돌아요. GitHub 사정으로 몇 시간 늦게 시작할 때가 많아요. arXiv 발표가 없는 주말(UTC 기준)에는 논문을 건너뛰어요.
+[`daily-local.sh`](scripts/daily-local.sh)가 매일 07:00(한국 시간)에 운영자의 맥에서 돌아요. 수집과 요약을 마치면 GitHub의 [`collect.yml`](.github/workflows/collect.yml)을 불러 재배포와 뉴스레터를 맡겨요. 요약을 Claude Code 구독(`claude -p`)으로 하기 때문에 맥에서 돌고, 하루 30번까지만 불러요. 최근 3일 안에 모은 글만 요약해요. arXiv 발표가 없는 주말(UTC 기준)에는 논문을 건너뛰어요.
 
 ## 코드에서 볼 만한 곳
 
@@ -56,7 +56,7 @@ flowchart LR
 
 ## 로컬 실행
 
-Node.js 20 이상과 [Turso](https://turso.tech) 데이터베이스가 필요해요. 수집과 요약에는 Anthropic API 키도 있어야 해요.
+Node.js 20 이상과 [Turso](https://turso.tech) 데이터베이스가 필요해요. 수집과 요약에는 Anthropic API 키나 로그인된 [Claude Code](https://code.claude.com/docs)도 있어야 해요.
 
 ```bash
 git clone https://github.com/kangraemin/ai-paper-digest.git
@@ -80,7 +80,7 @@ npx tsx scripts/summarize.ts            # 논문 요약
 | 환경변수 | 쓰이는 곳 |
 |---|---|
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | 전체 |
-| `ANTHROPIC_API_KEY` | 선별과 요약 |
+| `ANTHROPIC_API_KEY` | 선별과 요약. 비워 두면 `claude -p`를 써요 |
 | `SITE_URL`, `NEXT_PUBLIC_SITE_URL` | 메시지와 페이지의 링크 |
 | `RESEND_API_KEY` | 뉴스레터 |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET`, `NEXT_PUBLIC_SLACK_CLIENT_ID` | Slack 추가 버튼 |
